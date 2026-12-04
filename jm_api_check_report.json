@@ -1,0 +1,99 @@
+{
+  "checked_at": "2026-12-04 17:59:28",
+  "sections": {
+    "domain_distributor": {
+      "urls": [
+        "https://rup4a04-c02.tos-cn-hongkong.bytepluses.com/newsvr-2025.txt",
+        "https://rup4a04-c01.tos-ap-southeast-1.bytepluses.com/newsvr-2025.txt",
+        "https://rup4a04-c03.tos-cn-beijing.bytepluses.com.cn/newsvr-2025.txt"
+      ],
+      "resolved_domains": [
+        "www.cdnutc.club",
+        "www.cdnutc.cc",
+        "www.cdngwc.net",
+        "www.cdngwc.club"
+      ],
+      "built_in": [
+        "www.cdnutc.club",
+        "www.cdnutc.cc",
+        "www.cdngwc.net",
+        "www.cdngwc.club"
+      ]
+    },
+    "api_domains": {
+      "www.cdnutc.club": {
+        "ok": true,
+        "status": 401,
+        "src": "新内置"
+      },
+      "www.cdnutc.cc": {
+        "ok": true,
+        "status": 401,
+        "src": "新内置"
+      },
+      "www.cdngwc.net": {
+        "ok": true,
+        "status": 401,
+        "src": "新内置"
+      },
+      "www.cdngwc.club": {
+        "ok": true,
+        "status": 401,
+        "src": "新内置"
+      },
+      "www.cdnhjk.net": {
+        "ok": true,
+        "status": 401,
+        "src": "原内置(退役)"
+      }
+    },
+    "version_json": {
+      "apk_builtin": "2.1.14",
+      "latest": "2.1.14"
+    },
+    "data_link": {
+      "domain": "www.cdnutc.club",
+      "ok": true
+    },
+    "img_cdn": {
+      "https://cdn-msp.jmdanjonproxy.vip": 200,
+      "https://cdn-msp2.jmdanjonproxy.vip": 200,
+      "https://cdn-msp.jmapiproxy3.cc": 200,
+      "https://cdn-msp2.jmapiproxy2.cc": 200,
+      "https://cdn-msp3.jmapiproxy3.cc": 200
+    },
+    "web_domain": {
+      "status": 403
+    }
+  },
+  "summary": {
+    "distributor_resolved": [
+      "www.cdnutc.club",
+      "www.cdnutc.cc",
+      "www.cdngwc.net",
+      "www.cdngwc.club"
+    ],
+    "built_in_domains": [
+      "www.cdnutc.club",
+      "www.cdnutc.cc",
+      "www.cdngwc.net",
+      "www.cdngwc.club"
+    ],
+    "legacy_retired": [
+      "www.cdnhjk.net"
+    ],
+    "needs_update": [],
+    "alive_api_domains": [
+      "www.cdnutc.club",
+      "www.cdnutc.cc",
+      "www.cdngwc.net",
+      "www.cdngwc.club",
+      "www.cdnhjk.net"
+    ],
+    "data_link_ok": true,
+    "app_version": {
+      "updated": "2.1.14",
+      "latest": "2.1.14"
+    }
+  }
+}
