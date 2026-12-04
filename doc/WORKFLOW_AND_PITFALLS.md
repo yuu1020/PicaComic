@@ -106,7 +106,31 @@ while text and not text[0].isascii():
 **现象**: `www.cdnhjk.net` 的 `POST /login` 返回 **401 (看起来活着)**, 但手机装 APK 后禁漫页报
 `Invalid response from JM API. The API domain may expired`。
 **根因**: 该域名已从官方 `Server` 列表**退役**。服务端残余路由对 `/login` 仍回 401, 对数据接口返回 HTML/500。app 拿到 HTML → `decodeJmApiResponse` 判非 JSON → 抛异常。
-**教训**: **判活必须测真正的数据接口** (`/latest` 或 `/categories`) 并完成 AES 解密; `/login` 401 只能证明"有进程在听"。
+**教训**: **判活必须测真正的数据接口** (`/promote` + `/latest` + `/categories`) 并完成 AES 解密; `/login` 401 只能证明"有进程在听"。
+
+#### 坑 6b 只测一轮会把间歇性故障当成稳定结论 — 反复了两次
+
+**现象**: 我两次"修好"域名, 用户手机上主页/最新依旧报错。
+**根因链**:
+1. app **启动时会用镜像文件覆盖内置域名列表**, 所以改 `builtInApiDomains` 本身无效
+2. 镜像文件当时照抄官方顺序, 官方 `index=0` 是 `www.cdnutc.club`
+3. 该域名的 `/promote`(主页接口) 是**间歇性** 500: 单轮探测有时 PASS 有时 DROP
+
+**实测 (3 轮 x 3 接口)**:
+
+| 域名 | 得分 |
+|---|---|
+| www.cdngwc.net | 3/3 |
+| www.cdngwc.club | 3/3 |
+| www.cdnutc.cc | 2/3 |
+| www.cdnutc.me | 1/3 |
+| www.cdnutc.club | **0/3** (官方 index=0, 正是报错源) |
+
+**解法**:
+- 镜像文件不再照抄官方顺序, 改为**实测打分 + 剔除 + 重排 + 重新加密写回**
+- 每域名探测 **3 轮**, 全部接口每轮都要 200 + 解密成功才算通过
+- 触发 app 侧生效的巧门: 新列表里**不含**旧域名 → `indexOf()` 返回 -1 → app 自动把 index 重置为 0
+**教训**: 探测必须**多轮 + 覆盖 app 真正调用的接口**; 而且要先搞清楚"运行时谁在覆盖谁"。
 
 #### 坑 7 服务端接口本身不稳, 别把 500 当域名死
 
@@ -208,6 +232,21 @@ Dart 编译产物只能改字符串常量。像 exhentai 的 `igneous` 处理这
 
 **现象**: `fatal: Cannot prompt because user interactivity has been disabled` / `No such device or address`。
 **解法**: 首次授权时允许一次交互 (GCM 会弹浏览器), 之后同一会话内 `Invoke-RestMethod` 直接用 `git credential fill` 取到的 token; 或改用 `gh auth`。
+
+#### 坑 21b Windows 上 `git filter-branch` 会假死
+
+**现象**: 无论 `--tree-filter` 还是 `--index-filter`, 跑 10~20 分钟无输出, `refs/original` 始终为空, `git status` 显示 HEAD 未变; 进程有 `sh` 挂着。
+**根因**: 该仓库树较大 (fonts/images 等) + Windows 文件系统与杀毒扫描, filter-branch 的逐 commit 处理极慢甚至卡住; 属环境问题而非命令错误。
+**解法 (确定性替代)**: 直接重建为单一干净 commit:
+```bash
+git branch -f archive/legacy-master master   # 本地留档, 不推送
+git checkout --orphan clean-master
+git add -A && git commit -m "..."
+git branch -D master && git branch -m master
+git push --force origin master
+```
+代价是丢失远端历史; 但若目标是"彻底移除某个已失效的凭证", 这个方案最快且可控。
+**顺序原则**: 先 `keytool -storepasswd` 轮换凭证, 再决定是否重写历史 —— 凭证一旦失效, 历史里的字符串就失去利用价值。
 
 ### E. e-hentai / exhentai
 

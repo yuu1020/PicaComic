@@ -84,14 +84,43 @@ PicaComic 有**两套独立版本号**，必须同步推进，否则 app 自检�
 
 ### 现象 1: 禁漫页报 `Invalid response from JM API. The API domain may expired; please update the API domains in settings.`
 
-**根因**：`builtInApiDomains` 首位的 `www.cdnhjk.net` 已从官方 `Server` 列表退役，手机侧 DNS 解析常失败或被劫持，返回 HTML；app 的 `decodeJmApiResponse` 判定非 JSON 后抛出该异常。同时域名分发地址指向 GitHub raw，国内网络访问不稳 → 无法自动刷新 → 只能吃内置列表。
+**真正的根因（第二次反复后确认）**
 
-**v3 修复**：
-- 内置域名换成实测 `latest` + `categories` **均 200** 的线路（`cdngwc.net`、`cdnutc.me`、`cdngwc.club`）
-- `cdnutc.club` / `cdnutc.cc` 的 `/categories` 服务端偶发 500，源码中已后置
-- 源码 `domainUrls` 增加 jsDelivr 镜像 `https://cdn.jsdelivr.net/gh/yuu1020/PicaComic@master/newsvr-2025.txt`
+app 启动时会从 `domainUrls` 拉取域名列表，**并覆盖内置列表**。此前 `newsvr-2025.txt` 照抄了官方顺序：
 
-**用户侧兜底**：设置 → 禁漫天堂 → 「更新API域名」，或切换分流 1~4；也可挂代理。
+```
+官方顺序: cdnutc.club, cdnutc.cc, cdngwc.net, cdngwc.club
+             ↑ index=0，实测 0/3 可用（/promote 主页接口间歇 500）
+```
+
+于是 `settings[17]=0` 必然落到 `cdnutc.club` → 主页（`/promote`）与最新页（`/latest`）报错。内置域名改得再好也没用，因为**运行时会被镜像文件覆盖**。
+
+**最终修复**：`sync_domains.py` 不再照抄官方顺序，改为
+
+1. 对每个候选域名实测 app 真正调用的三个接口（`promote` / `latest` / `categories`），**各 3 轮**
+2. 每轮都要求 200 + `data` 完成 AES 解密，以通过轮数作为稳定性得分
+3. 剔除 0 分域名，按得分降序重排，再用官方密钥重新加密写回
+4. 截断为 4 项（对齐 app 的 `jmApiDomainCount = 4`）
+
+实测稳定性（同一时间窗）：
+
+| 域名 | 得分 | 备注 |
+|---|---|---|
+| www.cdngwc.net | **3/3** | |
+| www.cdngwc.club | **3/3** | |
+| www.cdnutc.cc | 2/3 | /promote 间歇失败 |
+| www.cdnutc.me | 1/3 | |
+| www.cdnutc.club | **0/3** | 剔除（官方 index=0） |
+
+新镜像顺序 → `cdngwc.net, cdngwc.club, cdnutc.cc, cdnutc.me`，`index=0` 直达 3/3 域名。
+同时 `indexOf(旧域名) == -1` 会让 app 把 index 重置为 0，用户无需手动切分流。
+
+**早期误判记录（供复盘）**：
+- 第一次以为只是 `cdnhjk.net` 退役 → 改了内置域名，无效
+- 第二次以为 `/categories` 500 是问题 → 其实 `/promote` 才是主页
+- 教训：**单次探测 + 只看一个接口，会把间歇性故障当成"域名死/域名活"**
+
+**用户侧兜底**：设置 → 禁漫天堂 → 「更新API域名」强制刷新一次；或切换分流。
 
 ### 现象 2: e-hentai 选 `exhentai.org` 报 `Empty Data. No permission to access this page. Please check your account and cookie.`
 
